@@ -7,6 +7,8 @@ import TaskList from './src/components/TaskList';
 import { addTask, deleteTask, getAllTasks, updateTask, TaskItem } from './src/utils/handle-api';
 import { globalStyles } from './src/styles/global';
 import AboutScreen from './src/components/AboutScreen';
+import ProfileModal from './src/components/ProfileModal';
+import { useAuthStore } from './src/store/useAuthStore';
 
 // TODO (Zustand): Importe o seu useTaskStore aqui
 
@@ -21,15 +23,21 @@ export default function App() {
   const [filter, setFilter] = useState<'all' | 'completed' | 'pending'>('all');
 
   const [aboutModalVisible, setAboutModalVisible] = useState(false);
+  const [profileModalVisible, setProfileModalVisible] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+
+  const { user, loadStoredAuth } = useAuthStore();
   const [completed, setCompleted] = useState(false);
   const [dueDate, setDueDate] = useState<Date | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [priority, setPriority] = useState<'Baixa' | 'Média' | 'Alta'>('Baixa');
 
   useEffect(() => {
-    // TODO (Zustand): Atualize esta chamada para usar a action correspondente da store
-    getAllTasks(setTasks, setLoading);
+    // Restaura o token salvo (SecureStore) e depois carrega as tarefas
+    loadStoredAuth().then(() => {
+      // TODO (Zustand): Atualize esta chamada para usar a action correspondente da store
+      getAllTasks(setTasks, setLoading);
+    });
   }, []);
 
   const resetForm = () => {
@@ -135,6 +143,10 @@ export default function App() {
 
         <View style={styles.aboutButtonContainer}>
           <Button title="Sobre o App" onPress={() => setAboutModalVisible(true)} />
+          <Button
+            title={user ? `👤 ${user.email}` : 'Entrar'}
+            onPress={() => setProfileModalVisible(true)}
+          />
         </View>
 
         {/* TODO (Zustand): Remova as props tasks, onUpdate e onDelete após refatorar o TaskList */}
@@ -264,6 +276,13 @@ export default function App() {
         <AboutScreen onClose={() => setAboutModalVisible(false)} />
       </Modal>
 
+      <ProfileModal
+        visible={profileModalVisible}
+        onClose={() => setProfileModalVisible(false)}
+        setTasks={setTasks}
+        setLoading={setLoading}
+      />
+
       <StatusBar style="auto" />
     </SafeAreaView>
   );
@@ -343,7 +362,9 @@ const styles = StyleSheet.create({
   },
   aboutButtonContainer: {
     marginTop: 16,
-    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 16,
   },
   actionButton: {
     paddingVertical: 14,
